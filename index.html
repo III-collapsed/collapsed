@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>⚡ COLLAPSED ⚡</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  body{ margin:0; background:#000; color:#fff; font-family:Arial, sans-serif; }
+  .screen{ position:fixed; inset:0; display:flex; justify-content:center; align-items:center; background:rgba(0,0,0,.85); }
+  .hidden{ display:none; }
+
+  .btn{
+    background:linear-gradient(135deg,#0af,#05f);
+    padding:12px 24px;
+    border:none; border-radius:8px;
+    font-weight:bold; cursor:pointer;
+  }
+  .btn:hover{ opacity:.85; }
+
+  .pick-card{
+    background:#060606;
+    border:2px solid #0af;
+    padding:20px;
+    border-radius:12px;
+    text-align:center;
+    width:280px;
+    box-shadow:0 0 30px rgba(0,170,255,.25);
+  }
+  .pick-card img{
+    width:150px; height:150px;
+    object-fit:cover;
+    border-radius:12px;
+    border:2px solid rgba(0,170,255,.8);
+    margin:auto;
+    display:block;
+  }
+
+  #game{ height:100vh; display:flex; flex-direction:column; }
+  #arena{ flex:1; display:flex; justify-content:space-around; align-items:center; padding:18px; }
+
+  .fighter img{
+    width:min(320px, 30vw);
+    filter:drop-shadow(0 0 20px rgba(0,170,255,.55));
+    user-select:none; pointer-events:none;
+  }
+  .enemy img{
+    filter:hue-rotate(160deg) saturate(1.5) drop-shadow(0 0 20px rgba(255,60,60,.45));
+  }
+
+  .hud{
+    padding:12px;
+    display:flex;
+    justify-content:space-between;
+    background:#050505;
+    border-bottom:1px solid rgba(0,170,255,.25);
+  }
+  .bar{
+    width:240px; height:18px;
+    background:#222;
+    border-radius:999px;
+    overflow:hidden;
+    margin-top:6px;
+  }
+  .fill{
+    height:100%;
+    background:#0f0;
+    transition:.25s;
+  }
+
+  .controls{
+    padding:12px;
+    display:flex;
+    gap:8px;
+    background:#050505;
+    border-top:1px solid rgba(0,170,255,.25);
+  }
+  .controls button{
+    flex:1;
+    background:linear-gradient(135deg,#0af,#05f);
+    border:none;
+    padding:10px;
+    font-weight:bold;
+    cursor:pointer;
+    border-radius:10px;
+  }
+  .controls button:hover{ opacity:.85; }
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+  <div style="text-align:center">
+    <h1 style="font-size:3rem;margin:0">⚡ COLLAPSED ⚡</h1>
+    <p style="margin:10px 0 18px">Phantom Trial</p>
+    <button id="startBtn" class="btn">START</button>
+  </div>
+</div>
+
+<!-- PICK -->
+<div id="pick" class="screen hidden">
+  <div class="pick-card">
+
+    <!-- ✅ IMAGE 2 (pick portrait) -->
+    <img src="phantom_pick.png" alt="Phantom portrait">
+
+    <h2 style="margin:14px 0 6px">PHANTOM</h2>
+    <p style="margin:0 0 10px;opacity:.85">The Shadowborn</p>
+
+    <div style="text-align:left;max-width:220px;margin:0 auto 14px;line-height:1.55">
+      <div>⚔️ Attack: Medium</div>
+      <div>✨ Magic: High</div>
+      <div>🛡️ Durability: Medium</div>
+      <div>⚡ Stamina: High</div>
+    </div>
+
+    <button id="fightBtn" class="btn" style="width:100%">FIGHT</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+
+  <div class="hud">
+    <div>
+      You
+      <div class="bar"><div id="p1bar" class="fill"></div></div>
+    </div>
+
+    <div style="text-align:right">
+      Enemy
+      <div class="bar"><div id="p2bar" class="fill"></div></div>
+    </div>
+  </div>
+
+  <div id="arena">
+    <div class="fighter">
+      <!-- ✅ IMAGE 1 (fight sprite) -->
+      <img src="phantom_fight.jpg" alt="Phantom fighter">
+    </div>
+
+    <div class="fighter enemy">
+      <!-- Same image tinted for “corrupted” opponent -->
+      <img src="phantom_fight.jpg" alt="Corrupted Phantom fighter">
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="wBtn">W<br>Punch</button>
+    <button id="aBtn">A<br>Shadow Grab</button>
+    <button id="sBtn">S<br>Special</button>
+    <button id="dBtn">D<br>Block</button>
+  </div>
+
+</div>
+
+<script>
+  // ✅ Get elements properly (fixes white-screen JS error)
+  const menuEl = document.getElementById("menu");
+  const pickEl = document.getElementById("pick");
+  const gameEl = document.getElementById("game");
+
+  const startBtn = document.getElementById("startBtn");
+  const fightBtn = document.getElementById("fightBtn");
+
+  const p1bar = document.getElementById("p1bar");
+  const p2bar = document.getElementById("p2bar");
+
+  const wBtn = document.getElementById("wBtn");
+  const aBtn = document.getElementById("aBtn");
+  const sBtn = document.getElementById("sBtn");
+  const dBtn = document.getElementById("dBtn");
+
+  // Stats (simple starter)
+  let p1 = { hp: 120, max: 120, stamina: 90 };
+  let p2 = { hp: 120, max: 120 };
+
+  function showPick(){
+    menuEl.classList.add("hidden");
+    pickEl.classList.remove("hidden");
+  }
+
+  function startBattle(){
+    pickEl.classList.add("hidden");
+    gameEl.classList.remove("hidden");
+    updateBars();
+  }
+
+  function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+  function updateBars(){
+    p1.hp = Math.max(0, p1.hp);
+    p2.hp = Math.max(0, p2.hp);
+
+    p1bar.style.width = (p1.hp/p1.max*100) + "%";
+    p2bar.style.width = (p2.hp/p2.max*100) + "%";
+
+    p1bar.style.background = (p1.hp < 40) ? "red" : "#0f0";
+    p2bar.style.background = (p2.hp < 40) ? "red" : "#0f0";
+  }
+
+  function end(win){
+    setTimeout(() => {
+      alert(win ? "YOU WIN" : "YOU LOSE");
+      location.reload();
+    }, 150);
+  }
+
+  function enemyTurn(blocked){
+    let dmg = rand(8,16);
+    if(blocked) dmg = Math.round(dmg * 0.4);
+    p1.hp -= dmg;
+    updateBars();
+    if(p1.hp <= 0) end(false);
+  }
+
+  function move(key){
+    if(gameEl.classList.contains("hidden")) return;
+
+    let dmg = 0;
+
+    if(key === "w") dmg = rand(10,18);                 // Punch
+    if(key === "a") dmg = rand(15,22);                 // Shadow Grab
+    if(key === "s"){
+      if(p1.stamina < 20) return;                      // Not enough stamina
+      dmg = rand(25,35);                               // Special
+      p1.stamina -= 20;
+    }
+    if(key === "d"){                                   // Block
+      enemyTurn(true);
+      return;
+    }
+
+    p2.hp -= dmg;
+    updateBars();
+    if(p2.hp <= 0) end(true);
+
+    enemyTurn(false);
+  }
+
+  // Buttons
+  startBtn.addEventListener("click", showPick);
+  fightBtn.addEventListener("click", startBattle);
+
+  wBtn.addEventListener("click", () => move("w"));
+  aBtn.addEventListener("click", () => move("a"));
+  sBtn.addEventListener("click", () => move("s"));
+  dBtn.addEventListener("click", () => move("d"));
+
+  // Keyboard (PC focus)
+  document.addEventListener("keydown", (e) => {
+    if(gameEl.classList.contains("hidden")) return;
+    const k = e.key.toLowerCase();
+    if(["w","a","s","d"].includes(k)) move(k);
+  });
+</script>
+
+</body>
+</html>
